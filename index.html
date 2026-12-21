@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,">
+<title>Luke LaPrairie — Photographs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060607; --ink:#f5f5f7; --mast:rgba(6,6,7,.88);
+  --gap:10px;
+  /* badge foil for the name — the iridescent gradient itself is saturated,
+     but it only ever shows through a fine grain texture inside the letters
+     and stays near-invisible at rest (see the .fx layers on the name).
+     HDR treatment: text can't carry an Ultra HDR gain map the way the
+     photos do, so the foil's ceiling is wide-gamut Display P3 — colors
+     outside sRGB that an HDR/P3 screen (e.g. iPhone) renders richer and
+     more luminous than any hex color can. The hex gradient below is the
+     sRGB fallback; the @supports block after it swaps in the P3 foil
+     wherever the browser understands display-p3. */
+  --foil:linear-gradient(100deg,#7dd3fc 0%,#a78bfa 25%,#f472b6 50%,#fbbf24 75%,#34d399 100%);
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#e9e9e6; --ink:#0b0b0d; --mast:rgba(233,233,230,.88);
+    --foil:linear-gradient(100deg,#0284c7 0%,#7c3aed 25%,#db2777 50%,#d97706 75%,#059669 100%); }
+}
+/* wide-gamut (HDR-display) foil — same hues, pushed to the edge of the
+   Display P3 gamut so they pop on HDR screens; sRGB screens keep the
+   fallback above untouched */
+@supports (color: color(display-p3 1 0 0)){
+  :root{ --foil:linear-gradient(100deg,color(display-p3 .30 .80 1) 0%,color(display-p3 .62 .45 1) 25%,color(display-p3 1 .38 .72) 50%,color(display-p3 1 .78 .18) 75%,color(display-p3 .20 .96 .62) 100%); }
+  @media (prefers-color-scheme: light){
+    :root{ --foil:linear-gradient(100deg,color(display-p3 0 .50 .88) 0%,color(display-p3 .45 .20 .95) 25%,color(display-p3 .88 .08 .48) 50%,color(display-p3 .88 .50 0) 75%,color(display-p3 0 .62 .38) 100%); }
+  }
+}
+*{box-sizing:border-box}
+/* overflow-x must be CLIP, not hidden: hidden makes the body a scroll
+   container, and WebKit (the iPhone webview) then silently breaks
+   position:sticky descendants — the masthead scrolled away with the page
+   even though Chromium audits showed it pinned. clip stops sideways
+   scroll without creating a scroll container, so sticky keeps working.
+   hidden stays as the fallback line for engines without clip. */
+html,body{overflow-x:hidden;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Archivo,system-ui,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+img{display:block}
+button{font:inherit}
+/* scroll progress — a hairline in plain ink, no rainbow */
+#progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:60;transform-origin:0 50%;transform:scaleX(0);background:var(--ink);opacity:.45}
+/* name at the top — the only text on the page, and pinned: the masthead is
+   sticky so the name stays on screen the whole time the page scrolls
+   (before, it scrolled away in the first flick, taking the effect with it).
+   Badge-style foil, after the Threads invite badge: the letters stay
+   plain ink, and the foil lives INSIDE them as two clipped overlay
+   copies of the same text —
+   .fx-sheen is the rainbow as a smooth sheen, broken up by a fine
+   organic grain texture (an SVG fractal-noise mask, no dot pattern),
+   faint when the page is still;
+   .fx-band is the same foil confined to one diagonal band, like light
+   catching a tilted card. Scrolling drives both (see the script):
+   the band sweeps across the letters once per stretch of scrolling and
+   the foil brightens with scroll velocity, then settles back to quiet
+   when the page rests. No loop, no idle animation. */
+.masthead{position:sticky;top:0;z-index:50;background:var(--mast);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:20px calc(var(--gap) + 4px) 12px}
+/* the name is the contact: it links to Instagram. It keeps the plain-ink
+   look (no link blue, no underline) — the only affordances are the pointer
+   cursor and a visible focus ring for keyboard users. (No hover foil
+   boost: the scroll script owns --foil-o inline on the h1, so a stylesheet
+   hover value would never win.) */
+.name-link{display:inline-block;color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:4px}
+.name-link:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.masthead h1{position:relative;margin:0;font-size:clamp(1.3rem,3vw,1.65rem);font-weight:900;letter-spacing:.01em;color:var(--ink);--foil-o:.5;--band-o:0;--band-x:130%;--foil-x:0%}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .masthead h1 .fx{position:absolute;inset:0;background-image:var(--foil);background-size:220% 100%;background-position:var(--foil-x) 50%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;pointer-events:none}
+  /* sheen with texture: the foil shows across the whole letter as a smooth
+     glossy wash, but a fractal-noise grain mask breaks its density up
+     organically — like light on brushed foil or film grain, no dots */
+  .masthead h1 .fx-sheen{opacity:var(--foil-o);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.6 0.6 0.6 0 -0.55'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");-webkit-mask-size:240px 240px;mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.6 0.6 0.6 0 -0.55'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");mask-size:240px 240px}
+  .masthead h1 .fx-band{opacity:var(--band-o);-webkit-mask-image:linear-gradient(105deg,transparent 38%,#000 50%,transparent 62%);-webkit-mask-size:260% 100%;-webkit-mask-position:var(--band-x) 50%;-webkit-mask-repeat:no-repeat;mask-image:linear-gradient(105deg,transparent 38%,#000 50%,transparent 62%);mask-size:260% 100%;mask-position:var(--band-x) 50%;mask-repeat:no-repeat}
+}
+/* collage — pure CSS columns: the browser balances the column heights itself,
+   tiles keep their native aspect ratios, and no script ever touches the layout,
+   so nothing can fight the scroll gesture */
+main{padding:2px var(--gap) 0}
+.masonry{column-count:2;column-gap:var(--gap)}
+@media(min-width:760px){.masonry{column-count:3}}
+@media(min-width:1200px){.masonry{column-count:4}}
+.ph{position:relative;display:block;width:100%;padding:0;margin:0 0 var(--gap);border:0;border-radius:14px;overflow:hidden;background:#141416;cursor:pointer;break-inside:avoid;-webkit-tap-highlight-color:transparent;text-align:left}
+.ph img{width:100%;height:auto;transition:transform 1.1s cubic-bezier(.22,1,.36,1)}
+.ph:hover img,.ph:focus-visible img{transform:scale(1.03)}
+.ph:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ph .sheen{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s ease;background:radial-gradient(560px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.13),transparent 62%)}
+.ph:hover .sheen,.ph:focus-visible .sheen{opacity:1}
+/* lightbox — the viewer sits on the page's own background color, not black:
+   the dialog and its backdrop both take --bg, and the controls and caption
+   are styled in the page ink so they read in light and dark mode alike */
+dialog#lb{border:none;padding:0;margin:0;max-width:100vw;max-height:100dvh;width:100vw;height:100dvh;background:var(--bg);color:var(--ink)}
+dialog#lb::backdrop{background:var(--bg)}
+.lb-wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#lbImg{max-width:100%;max-height:100%;object-fit:contain}
+#lbImg.enter{animation:lbIn .55s cubic-bezier(.22,1,.36,1)}
+@keyframes lbIn{from{opacity:0;transform:scale(1.018)}to{opacity:1;transform:scale(1)}}
+#lbCap{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:min(88vw,640px);margin:0;padding:9px 16px;border-radius:999px;background:var(--mast);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink);font-size:.92rem;font-weight:500;line-height:1.35;text-align:center}
+.lb-btn{position:absolute;z-index:3;width:48px;height:48px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);background:var(--mast);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:1.15rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lb-btn:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+#lbClose{top:calc(12px + env(safe-area-inset-top,0px));right:14px}
+#lbPrev{left:12px;top:50%;transform:translateY(-50%)}
+#lbNext{right:12px;top:50%;transform:translateY(-50%)}
+@media(max-width:640px){#lbPrev,#lbNext{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header class="masthead"><a class="name-link" href="https://www.instagram.com/lukelaprairie/" target="_blank" rel="noopener noreferrer" aria-label="Luke LaPrairie on Instagram"><h1>Luke LaPrairie<span class="fx fx-sheen" aria-hidden="true">Luke LaPrairie</span><span class="fx fx-band" aria-hidden="true">Luke LaPrairie</span></h1></a></header>
+<main id="board">
+<div class="masonry"><button class="ph" type="button" data-i="0" aria-label="View photo: Brooklyn Bridge tower at sunset, New York"><img src="assets/photos/01.jpg" width="1400" height="933" alt="Brooklyn Bridge tower at sunset, New York" fetchpriority="high" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="1" aria-label="View photo: Pedestrians outside a parking garage at night"><img src="assets/photos/02.jpg" width="1400" height="933" alt="Pedestrians outside a parking garage at night" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="2" aria-label="View photo: Empty theater with the stage lights on"><img src="assets/photos/03.jpg" width="1400" height="933" alt="Empty theater with the stage lights on" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="3" aria-label="View photo: Crowd under the Pepsi-Cola sign at dusk, Long Island City"><img src="assets/photos/04.jpg" width="1400" height="933" alt="Crowd under the Pepsi-Cola sign at dusk, Long Island City" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="4" aria-label="View photo: 7 train in wildfire smoke, New York"><img src="assets/photos/05.jpg" width="933" height="1400" alt="7 train in wildfire smoke, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="5" aria-label="View photo: Chrysler Building over a steam vent, East 47th Street, New York"><img src="assets/photos/06.jpg" width="933" height="1400" alt="Chrysler Building over a steam vent, East 47th Street, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="6" aria-label="View photo: Helicopters in formation over the Manhattan skyline, New York"><img src="assets/photos/07.jpg" width="1400" height="933" alt="Helicopters in formation over the Manhattan skyline, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="7" aria-label="View photo: Lower Manhattan skyline from the water, New York"><img src="assets/photos/08.jpg" width="1400" height="933" alt="Lower Manhattan skyline from the water, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="8" aria-label="View photo: Empire State Building in evening light, New York"><img loading="lazy" src="assets/photos/09.jpg" width="933" height="1400" alt="Empire State Building in evening light, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="9" aria-label="View photo: Church pews under stained glass windows"><img loading="lazy" src="assets/photos/10.jpg" width="933" height="1400" alt="Church pews under stained glass windows" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="10" aria-label="View photo: Chrysler Building and the moon, New York"><img loading="lazy" src="assets/photos/11.jpg" width="933" height="1400" alt="Chrysler Building and the moon, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="11" aria-label="View photo: Piano and stacked chairs in a sunlit hall"><img loading="lazy" src="assets/photos/12.jpg" width="933" height="1400" alt="Piano and stacked chairs in a sunlit hall" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="12" aria-label="View photo: Folding chairs in a church hall"><img loading="lazy" src="assets/photos/13.jpg" width="1400" height="933" alt="Folding chairs in a church hall" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="13" aria-label="View photo: Ivy-covered scaffold walkway"><img loading="lazy" src="assets/photos/14.jpg" width="933" height="1400" alt="Ivy-covered scaffold walkway" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="14" aria-label="View photo: Ducks on dark water"><img loading="lazy" src="assets/photos/15.jpg" width="1400" height="933" alt="Ducks on dark water" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="15" aria-label="View photo: Winter creek through bare trees"><img loading="lazy" src="assets/photos/16.jpg" width="933" height="1400" alt="Winter creek through bare trees" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="16" aria-label="View photo: Valley overlook under storm clouds"><img loading="lazy" src="assets/photos/17.jpg" width="1400" height="933" alt="Valley overlook under storm clouds" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="17" aria-label="View photo: Woven-branch sculpture in a park"><img loading="lazy" src="assets/photos/18.jpg" width="1400" height="933" alt="Woven-branch sculpture in a park" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="18" aria-label="View photo: The Vessel at Hudson Yards, New York"><img loading="lazy" src="assets/photos/19.jpg" width="933" height="1400" alt="The Vessel at Hudson Yards, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="19" aria-label="View photo: Freedom of the Seas cruise ship from a neighboring deck"><img loading="lazy" src="assets/photos/20.jpg" width="933" height="1400" alt="Freedom of the Seas cruise ship from a neighboring deck" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="20" aria-label="View photo: Sunset behind tower silhouettes"><img loading="lazy" src="assets/photos/21.jpg" width="933" height="1400" alt="Sunset behind tower silhouettes" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="21" aria-label="View photo: Times Square crowd, New York"><img loading="lazy" src="assets/photos/22.jpg" width="1400" height="933" alt="Times Square crowd, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="22" aria-label="View photo: Yellow cab at a park edge, New York"><img loading="lazy" src="assets/photos/23.jpg" width="1400" height="933" alt="Yellow cab at a park edge, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="23" aria-label="View photo: Mural wall, New York"><img loading="lazy" src="assets/photos/24.jpg" width="1400" height="933" alt="Mural wall, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="24" aria-label="View photo: Brooklyn Bridge and a ferry at golden hour, New York"><img loading="lazy" src="assets/photos/25.jpg" width="1400" height="933" alt="Brooklyn Bridge and a ferry at golden hour, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="25" aria-label="View photo: Manhattan skyline and a ship through bridge lattice, New York"><img loading="lazy" src="assets/photos/26.jpg" width="933" height="1400" alt="Manhattan skyline and a ship through bridge lattice, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="26" aria-label="View photo: Manhattan Bridge from the water, New York"><img loading="lazy" src="assets/photos/27.jpg" width="933" height="1400" alt="Manhattan Bridge from the water, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="27" aria-label="View photo: Ship seen from above"><img loading="lazy" src="assets/photos/28.jpg" width="1400" height="933" alt="Ship seen from above" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="28" aria-label="View photo: Sunlight on water"><img loading="lazy" src="assets/photos/29.jpg" width="1400" height="933" alt="Sunlight on water" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="29" aria-label="View photo: St. Bart&#x27;s Church behind cherry blossom, New York"><img loading="lazy" src="assets/photos/30.jpg" width="1400" height="933" alt="St. Bart&#x27;s Church behind cherry blossom, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="30" aria-label="View photo: Cherry blossom framing an apartment tower"><img loading="lazy" src="assets/photos/31.jpg" width="933" height="1400" alt="Cherry blossom framing an apartment tower" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="31" aria-label="View photo: Cherry trees over a park path"><img loading="lazy" src="assets/photos/32.jpg" width="1400" height="933" alt="Cherry trees over a park path" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="32" aria-label="View photo: Red brick turret house"><img loading="lazy" src="assets/photos/33.jpg" width="933" height="1400" alt="Red brick turret house" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="33" aria-label="View photo: Autumn street with a bicycle"><img loading="lazy" src="assets/photos/34.jpg" width="933" height="1400" alt="Autumn street with a bicycle" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="34" aria-label="View photo: U.S. Capitol through the trees, Washington, DC"><img loading="lazy" src="assets/photos/35.jpg" width="933" height="1400" alt="U.S. Capitol through the trees, Washington, DC" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="35" aria-label="View photo: Smithsonian Castle behind the flower beds, Washington, DC"><img loading="lazy" src="assets/photos/36.jpg" width="1400" height="933" alt="Smithsonian Castle behind the flower beds, Washington, DC" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="36" aria-label="View photo: Ruined stone wall in the woods"><img loading="lazy" src="assets/photos/37.jpg" width="1400" height="933" alt="Ruined stone wall in the woods" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="37" aria-label="View photo: Inside a wooden silo"><img loading="lazy" src="assets/photos/38.jpg" width="933" height="1400" alt="Inside a wooden silo" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="38" aria-label="View photo: Green lantern on a stone facade"><img loading="lazy" src="assets/photos/39.jpg" width="933" height="1400" alt="Green lantern on a stone facade" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="39" aria-label="View photo: Davey&#x27;s Ice Cream at golden hour"><img loading="lazy" src="assets/photos/40.jpg" width="933" height="1400" alt="Davey&#x27;s Ice Cream at golden hour" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="40" aria-label="View photo: Radio City Music Hall and vintage cabs, New York"><img loading="lazy" src="assets/photos/41.jpg" width="933" height="1400" alt="Radio City Music Hall and vintage cabs, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="41" aria-label="View photo: Crowd under the Pepsi-Cola sign, Long Island City"><img loading="lazy" src="assets/photos/42.jpg" width="933" height="1400" alt="Crowd under the Pepsi-Cola sign, Long Island City" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="42" aria-label="View photo: Boarding the Staten Island Ferry Spirit of America, New York"><img loading="lazy" src="assets/photos/43.jpg" width="1400" height="933" alt="Boarding the Staten Island Ferry Spirit of America, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="43" aria-label="View photo: Life ring on the Spirit of America ferry, New York"><img loading="lazy" src="assets/photos/44.jpg" width="1400" height="933" alt="Life ring on the Spirit of America ferry, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="44" aria-label="View photo: Passenger at the rail looking at Lower Manhattan, New York"><img loading="lazy" src="assets/photos/45.jpg" width="933" height="1400" alt="Passenger at the rail looking at Lower Manhattan, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="45" aria-label="View photo: Museum facade at dusk, seen through willows"><img loading="lazy" src="assets/photos/46.jpg" width="1400" height="933" alt="Museum facade at dusk, seen through willows" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="46" aria-label="View photo: Sunlit building through a chain-link fence"><img loading="lazy" src="assets/photos/47.jpg" width="1400" height="933" alt="Sunlit building through a chain-link fence" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="47" aria-label="View photo: Blurred crosswalk"><img loading="lazy" src="assets/photos/48.jpg" width="1400" height="933" alt="Blurred crosswalk" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="48" aria-label="View photo: Grand Central Terminal and a cab, New York"><img loading="lazy" src="assets/photos/49.jpg" width="933" height="1400" alt="Grand Central Terminal and a cab, New York" decoding="async"><span class="sheen"></span></button><button class="ph" type="button" data-i="49" aria-label="View photo: Willow over a boardwalk"><img loading="lazy" src="assets/photos/50.jpg" width="933" height="1400" alt="Willow over a boardwalk" decoding="async"><span class="sheen"></span></button></div>
+</main>
+
+<dialog id="lb" aria-label="Photo viewer">
+  <div class="lb-wrap" id="lbWrap">
+    <img id="lbImg" alt="">
+    <p id="lbCap"></p>
+    <button class="lb-btn" id="lbClose" aria-label="Close viewer">✕</button>
+    <button class="lb-btn" id="lbPrev" aria-label="Previous photo">←</button>
+    <button class="lb-btn" id="lbNext" aria-label="Next photo">→</button>
+      </div>
+</dialog>
+
+<script>
+var PHOTOS = [{f:"assets/photos/full/01.jpg",c:"Brooklyn Bridge tower at sunset, New York"},{f:"assets/photos/full/02.jpg",c:"Pedestrians outside a parking garage at night"},{f:"assets/photos/full/03.jpg",c:"Empty theater with the stage lights on"},{f:"assets/photos/full/04.jpg",c:"Crowd under the Pepsi-Cola sign at dusk, Long Island City"},{f:"assets/photos/full/05.jpg",c:"7 train in wildfire smoke, New York"},{f:"assets/photos/full/06.jpg",c:"Chrysler Building over a steam vent, East 47th Street, New York"},{f:"assets/photos/full/07.jpg",c:"Helicopters in formation over the Manhattan skyline, New York"},{f:"assets/photos/full/08.jpg",c:"Lower Manhattan skyline from the water, New York"},{f:"assets/photos/full/09.jpg",c:"Empire State Building in evening light, New York"},{f:"assets/photos/full/10.jpg",c:"Church pews under stained glass windows"},{f:"assets/photos/full/11.jpg",c:"Chrysler Building and the moon, New York"},{f:"assets/photos/full/12.jpg",c:"Piano and stacked chairs in a sunlit hall"},{f:"assets/photos/full/13.jpg",c:"Folding chairs in a church hall"},{f:"assets/photos/full/14.jpg",c:"Ivy-covered scaffold walkway"},{f:"assets/photos/full/15.jpg",c:"Ducks on dark water"},{f:"assets/photos/full/16.jpg",c:"Winter creek through bare trees"},{f:"assets/photos/full/17.jpg",c:"Valley overlook under storm clouds"},{f:"assets/photos/full/18.jpg",c:"Woven-branch sculpture in a park"},{f:"assets/photos/full/19.jpg",c:"The Vessel at Hudson Yards, New York"},{f:"assets/photos/full/20.jpg",c:"Freedom of the Seas cruise ship from a neighboring deck"},{f:"assets/photos/full/21.jpg",c:"Sunset behind tower silhouettes"},{f:"assets/photos/full/22.jpg",c:"Times Square crowd, New York"},{f:"assets/photos/full/23.jpg",c:"Yellow cab at a park edge, New York"},{f:"assets/photos/full/24.jpg",c:"Mural wall, New York"},{f:"assets/photos/full/25.jpg",c:"Brooklyn Bridge and a ferry at golden hour, New York"},{f:"assets/photos/full/26.jpg",c:"Manhattan skyline and a ship through bridge lattice, New York"},{f:"assets/photos/full/27.jpg",c:"Manhattan Bridge from the water, New York"},{f:"assets/photos/full/28.jpg",c:"Ship seen from above"},{f:"assets/photos/full/29.jpg",c:"Sunlight on water"},{f:"assets/photos/full/30.jpg",c:"St. Bart's Church behind cherry blossom, New York"},{f:"assets/photos/full/31.jpg",c:"Cherry blossom framing an apartment tower"},{f:"assets/photos/full/32.jpg",c:"Cherry trees over a park path"},{f:"assets/photos/full/33.jpg",c:"Red brick turret house"},{f:"assets/photos/full/34.jpg",c:"Autumn street with a bicycle"},{f:"assets/photos/full/35.jpg",c:"U.S. Capitol through the trees, Washington, DC"},{f:"assets/photos/full/36.jpg",c:"Smithsonian Castle behind the flower beds, Washington, DC"},{f:"assets/photos/full/37.jpg",c:"Ruined stone wall in the woods"},{f:"assets/photos/full/38.jpg",c:"Inside a wooden silo"},{f:"assets/photos/full/39.jpg",c:"Green lantern on a stone facade"},{f:"assets/photos/full/40.jpg",c:"Davey's Ice Cream at golden hour"},{f:"assets/photos/full/41.jpg",c:"Radio City Music Hall and vintage cabs, New York"},{f:"assets/photos/full/42.jpg",c:"Crowd under the Pepsi-Cola sign, Long Island City"},{f:"assets/photos/full/43.jpg",c:"Boarding the Staten Island Ferry Spirit of America, New York"},{f:"assets/photos/full/44.jpg",c:"Life ring on the Spirit of America ferry, New York"},{f:"assets/photos/full/45.jpg",c:"Passenger at the rail looking at Lower Manhattan, New York"},{f:"assets/photos/full/46.jpg",c:"Museum facade at dusk, seen through willows"},{f:"assets/photos/full/47.jpg",c:"Sunlit building through a chain-link fence"},{f:"assets/photos/full/48.jpg",c:"Blurred crosswalk"},{f:"assets/photos/full/49.jpg",c:"Grand Central Terminal and a cab, New York"},{f:"assets/photos/full/50.jpg",c:"Willow over a boardwalk"}];
+// scroll progress + header state
+var bar = document.getElementById('progress'), ticking = false;
+// badge foil on the name: scroll-reactive, quiet at rest. The masthead is
+// sticky, so the name is on screen for all of this. Scrolling sets only
+// CSS variables on the h1 — it never measures, moves, or repaints any
+// tile, so scrolling stays fully native. Two drivers:
+//  - band position comes from scroll DISTANCE, cycling once per 650px,
+//    so a shine band visibly sweeps the letters again and again while
+//    scrolling (tying it to whole-page progress moved it a few percent
+//    across the whole page — effectively never, and the name had
+//    scrolled off by then anyway);
+//  - foil brightness comes from scroll velocity: any real flick tops the
+//    boost up fast, and it decays back over ~a second once scrolling
+//    stops, settling to the quiet resting sheen.
+var nameEl = document.querySelector('.masthead h1'),
+    foilOK = !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    lastY = scrollY, foilBoost = 0, foilRunning = false;
+function foilTick(){
+  foilBoost *= 0.97;
+  nameEl.style.setProperty('--foil-o', Math.min(1, .5 + foilBoost).toFixed(3));
+  nameEl.style.setProperty('--band-o', Math.min(1, foilBoost * 1.6).toFixed(3));
+  if (foilBoost > .01) requestAnimationFrame(foilTick);
+  else { foilRunning = false; nameEl.style.setProperty('--foil-o', '.5'); nameEl.style.setProperty('--band-o', '0'); }
+}
+function onScroll(){
+  var max = document.documentElement.scrollHeight - innerHeight;
+  var p = max > 0 ? (scrollY / max) : 0;
+  bar.style.transform = 'scaleX(' + p + ')';
+  if (foilOK && nameEl) {
+    var cyc = (scrollY % 650) / 650;
+    nameEl.style.setProperty('--band-x', (130 - cyc * 260) + '%');
+    nameEl.style.setProperty('--foil-x', ((scrollY / 6) % 100) + '%');
+    foilBoost = Math.min(.9, foilBoost + Math.abs(scrollY - lastY) / 110);
+    if (!foilRunning) { foilRunning = true; requestAnimationFrame(foilTick); }
+  }
+  lastY = scrollY;
+  ticking = false;
+}
+addEventListener('scroll', function(){ if(!ticking){ ticking = true; requestAnimationFrame(onScroll); } }, {passive:true});
+onScroll();
+// a faint light follows the pointer — just a breath of sheen, no rainbow
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  document.querySelectorAll('.ph').forEach(function(el){
+    el.addEventListener('pointermove', function(e){
+      var r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+      el.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+    }, {passive:true});
+  });
+}
+// layout is pure CSS columns (see .masonry) and tiles are simply visible —
+// no script measures, moves, hides, or re-lays-out tiles, at load, on resize,
+// or during scroll, so scrolling stays fully native
+// lightbox
+var dlg = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbCap = document.getElementById('lbCap'), cur = 0;
+function show(i){
+  cur = (i + PHOTOS.length) % PHOTOS.length;
+  lbImg.classList.remove('enter'); void lbImg.offsetWidth; lbImg.classList.add('enter');
+  lbImg.src = PHOTOS[cur].f;
+  lbImg.alt = PHOTOS[cur].c;
+  lbCap.textContent = PHOTOS[cur].c;
+  [cur - 1, cur + 1].forEach(function(j){
+    var k = (j + PHOTOS.length) % PHOTOS.length, im = new Image(); im.src = PHOTOS[k].f;
+  });
+}
+document.querySelectorAll('.ph').forEach(function(el){
+  el.addEventListener('click', function(){ show(+el.getAttribute('data-i')); if (dlg.showModal) dlg.showModal(); });
+});
+document.getElementById('lbClose').addEventListener('click', function(){ dlg.close(); });
+document.getElementById('lbPrev').addEventListener('click', function(e){ e.stopPropagation(); show(cur - 1); });
+document.getElementById('lbNext').addEventListener('click', function(e){ e.stopPropagation(); show(cur + 1); });
+dlg.addEventListener('click', function(e){ if (e.target === dlg || e.target.id === 'lbWrap') dlg.close(); });
+document.addEventListener('keydown', function(e){
+  if (!dlg.open) return;
+  if (e.key === 'ArrowLeft') show(cur - 1);
+  if (e.key === 'ArrowRight') show(cur + 1);
+});
+var tx = null;
+dlg.addEventListener('touchstart', function(e){ tx = e.changedTouches[0].clientX; }, {passive:true});
+dlg.addEventListener('touchend', function(e){
+  if (tx === null) return;
+  var dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 48) show(cur + (dx < 0 ? 1 : -1));
+}, {passive:true});
+</script>
+</body>
+</html>
