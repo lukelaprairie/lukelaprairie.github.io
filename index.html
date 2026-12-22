@@ -88,7 +88,30 @@ main{padding:2px var(--gap) 0}
 .masonry{column-count:2;column-gap:var(--gap)}
 @media(min-width:760px){.masonry{column-count:3}}
 @media(min-width:1200px){.masonry{column-count:4}}
-.ph{position:relative;display:block;width:100%;padding:0;margin:0 0 var(--gap);border:0;border-radius:14px;overflow:hidden;background:#141416;cursor:pointer;break-inside:avoid;-webkit-tap-highlight-color:transparent;text-align:left}
+/* load-in drift-and-settle, restored: a one-shot keyframe animation on
+   the tile wrapper — each tile starts slightly low and transparent,
+   then drifts up and settles into place as the page loads, staggered
+   across the first tiles (below). It is an animation, not a hidden
+   state: it always ends at full opacity, tiles are never left
+   invisible waiting on a script or a scroll position, and no script
+   touches the tiles at all. The animation lives on the wrapper only —
+   the image inside is never transformed or re-decoded for it — and
+   image loading stays staged exactly as the flicker fix left it
+   (first tiles eager, the rest lazy), so restoring the motion does
+   not bring back the HDR decode-budget flicker that removing it fixed. */
+@keyframes tileIn{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ph{position:relative;display:block;width:100%;padding:0;margin:0 0 var(--gap);border:0;border-radius:14px;overflow:hidden;background:#141416;cursor:pointer;break-inside:avoid;-webkit-tap-highlight-color:transparent;text-align:left;animation:tileIn .95s cubic-bezier(.22,1,.36,1) both}
+.ph:nth-child(2){animation-delay:.06s}
+.ph:nth-child(3){animation-delay:.12s}
+.ph:nth-child(4){animation-delay:.18s}
+.ph:nth-child(5){animation-delay:.24s}
+.ph:nth-child(6){animation-delay:.30s}
+.ph:nth-child(7){animation-delay:.36s}
+.ph:nth-child(8){animation-delay:.42s}
+.ph:nth-child(9){animation-delay:.48s}
+.ph:nth-child(10){animation-delay:.54s}
+.ph:nth-child(11){animation-delay:.60s}
+.ph:nth-child(12){animation-delay:.66s}
 .ph img{width:100%;height:auto;transition:transform 1.1s cubic-bezier(.22,1,.36,1)}
 .ph:hover img,.ph:focus-visible img{transform:scale(1.03)}
 .ph:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -182,9 +205,11 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
     }, {passive:true});
   });
 }
-// layout is pure CSS columns (see .masonry) and tiles are simply visible —
-// no script measures, moves, hides, or re-lays-out tiles, at load, on resize,
-// or during scroll, so scrolling stays fully native
+// layout is pure CSS columns (see .masonry) and the load-in
+// drift-and-settle is a pure CSS keyframe animation on the tiles
+// (see tileIn) — no script measures, moves, hides, or re-lays-out
+// tiles, at load, on resize, or during scroll, so scrolling stays
+// fully native and every tile ends fully visible on its own
 // lightbox
 var dlg = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbCap = document.getElementById('lbCap'), cur = 0;
 function show(i){
@@ -209,13 +234,37 @@ document.addEventListener('keydown', function(e){
   if (e.key === 'ArrowLeft') show(cur - 1);
   if (e.key === 'ArrowRight') show(cur + 1);
 });
-var tx = null;
-dlg.addEventListener('touchstart', function(e){ tx = e.changedTouches[0].clientX; }, {passive:true});
+// swipe vs pinch: only a genuine single-finger horizontal swipe may
+// change photos. The old handler tracked one touch's X from touchstart
+// to touchend, so a two-finger pinch — which also moves that tracked
+// touch sideways — was misread as a swipe and swapped the photo
+// mid-zoom. Now any touch sequence that ever has more than one
+// simultaneous touch point is cancelled for swipe purposes entirely:
+// the flag latches the moment a second finger lands (touchstart or
+// touchmove) and only clears once every finger has lifted, so the
+// trailing touchend of a pinch can never fire a photo change either.
+// Handlers stay passive and never preventDefault, so pinch zoom on
+// the image itself is untouched.
+var tx = null, multiTouch = false;
+dlg.addEventListener('touchstart', function(e){
+  if (e.touches.length > 1) { multiTouch = true; tx = null; return; }
+  if (multiTouch) { tx = null; return; }
+  tx = e.changedTouches[0].clientX;
+}, {passive:true});
+dlg.addEventListener('touchmove', function(e){
+  if (e.touches.length > 1) { multiTouch = true; tx = null; }
+}, {passive:true});
 dlg.addEventListener('touchend', function(e){
+  if (multiTouch) {
+    tx = null;
+    if (e.touches.length === 0) multiTouch = false;
+    return;
+  }
   if (tx === null) return;
   var dx = e.changedTouches[0].clientX - tx; tx = null;
   if (Math.abs(dx) > 48) show(cur + (dx < 0 ? 1 : -1));
 }, {passive:true});
+dlg.addEventListener('touchcancel', function(){ tx = null; multiTouch = false; }, {passive:true});
 </script>
 </body>
 </html>
